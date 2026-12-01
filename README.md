@@ -4,43 +4,36 @@
 
 题型目录涵盖 **35类谜题**：3类原生链路、32类扩展候选；下方范例展示其中的一部分。
 
-[看三款设计范例](examples/design-gallery/) · [下载最新试玩包](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/trial-bundle.zip) · [先生成一张 PDF](examples/README.md) · [安装技能](#安装技能)
+[看六款日历范例](#六款日历范例) · [下载试玩包](#下载试玩包) · [先生成一张 PDF](examples/README.md) · [安装技能](#安装技能)
 
-![极简迷宫、粉红数独与海岛桥梁](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/overview.png)
+## 六款日历范例
 
-## 三款设计范例
+欢迎喜欢谜题的小伙伴，打印制作自己的日历。六张真实 A5 样页放在一起，看看你喜欢极简、明快配色，还是让题盘融入插画；寄语、农历、趣味知识和记录区都可以按需搭配。
 
-欢迎喜欢谜题的小伙伴，打印制作自己的日历。最新三款都以 **2027年7月1日** 作示范，展示三种不同玩法，并按留白搭配短寄语、农历与趣味知识。
+<p>
+  <img src="https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/overview.png" alt="上排：留白圆形迷宫、粉红数独俱乐部、海上散步桥梁" width="100%">
+  <img src="media/trial-overview.png" alt="下排：单色莲蓬蜂巢数回、双色几何三角数回、彩色平面群岛桥梁" width="100%">
+</p>
 
-| 款式 | 玩法 | 小内容模块 |
-| --- | --- | --- |
-| 留白 | 圆形迷宫 | 两行原创寄语 |
-| 数独俱乐部 | 经典数独 | 农历五月廿七 |
-| 海上散步 | 桥梁 | 一句海洋知识 |
+| 位置 | 款式与玩法 | 示范日期（2027年） | 本页选配内容 |
+| --- | --- | --- | --- |
+| 上排左 | 留白 · 圆形迷宫 | 7月1日 · 星期四 | 两行原创寄语 |
+| 上排中 | 数独俱乐部 · 经典数独 | 7月1日 · 星期四 | 农历五月廿七 |
+| 上排右 | 海上散步 · 桥梁 | 7月1日 · 星期四 | 一句海洋知识 |
+| 下排左 | 单色莲蓬 · 蜂巢数回 | 7月1日 · 星期四 | 原创短寄语、随手记、解题用时 |
+| 下排中 | 双色几何 · 三角数回 | 7月3日 · 星期六 | 只保留日期与谜题 |
+| 下排右 | 彩色平面群岛 · 桥梁 | 7月4日 · 星期日 | 随手记 |
 
-[查看完整范例与打印说明](examples/design-gallery/) · [下载A5题页](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/calendar-A5.pdf) · [独立答案](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/answers-A5.pdf) · [完整试玩包](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/trial-bundle.zip)
+这是六款定制设计范例，每页一道题，并非整月或全年成品。蜂巢数回与三角数回属于同一规则家族，两个桥梁样页也是同一玩法的不同设计；六款外观不等于六种独立题型，也不代表新增六个内置预设。
 
-这是三个定制设计范例，每页一道不同的题，并非全年成品或新增内置预设。纸幅A5，按实际大小／100%打印；先用一页确认纸张、细线和书写效果。
+### 下载试玩包
 
-## 更多题盘造型：早期三页试玩
+| 对应样页 | 日历题页 | 玩法与答案 | 完整试玩包 |
+| --- | --- | --- | --- |
+| 上排：留白、数独俱乐部、海上散步 | [A5 题页](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/calendar-A5.pdf) | [玩法与打印说明](examples/design-gallery/print-guide.md) · [独立答案](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/answers-A5.pdf) | [下载 ZIP](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/trial-bundle.zip) |
+| 下排：莲蓬、三角数回、平面群岛 | [A5 题页](demo/trial-calendar-A5.pdf) | [玩法与答案 PDF](demo/trial-rules-and-answers-A5.pdf) | [下载 ZIP](demo/trial-bundle.zip) |
 
-![单色莲蓬、双色三角数回、彩色平面群岛桥梁](media/trial-overview.png)
-
-三张真实 A5 日历分别为 **2027 年 7 月 1 日、3 日、4 日**。展示三种题盘造型、配色和繁简程度；这是三道样题，不是整月或全年成品。
-
-| 日期 | 样页 | 本页选配内容 |
-| --- | --- | --- |
-| 7月1日 · 星期四 | 单色莲蓬蜂巢数回 | 原创短寄语、随手记、解题用时 |
-| 7月3日 · 星期六 | 双色几何三角数回 | 只保留日期与谜题 |
-| 7月4日 · 星期日 | 彩色平面群岛桥梁 | 随手记 |
-
-- [日历题页 PDF](demo/trial-calendar-A5.pdf)：三页，不含答案。
-- [玩法与答案 PDF](demo/trial-rules-and-answers-A5.pdf)：第一页是玩法，其后三页按日期给出完整答案。
-- [完整试玩包](demo/trial-bundle.zip)：以上 PDF、打印说明与许可。
-
-蜂巢数回与三角数回是同一回路规则家族的不同网格，桥梁是另一规则家族。这组展示的是不同题盘与视觉设计，并非三种独立规则。
-
-打印选择 **A5、实际大小／100%、单面**。第一张可黑白打印，后两张使用彩色打印；顶部至少留有18毫米装订空间。请按实际孔径先试印，检查细线、笔迹与装订位置。双色指视觉配色，当前 PDF 不承诺印厂专色分版。
+打印选择 **A5、实际大小／100%、单面**。先用一页确认纸张、细线、笔迹和装订位置；各款具体说明随对应试玩包提供。双色指视觉配色，当前 PDF 不承诺印厂专色分版。
 
 ## 35类谜题目录
 
@@ -61,7 +54,7 @@
 
 农历、节气、节假日、寄语、随手记、专用记录、答案二维码等均为可选模块，可以搭配，也可以全部不加。普通随手记与解题用时等专用记录分别选择；事实信息按地区、年份和来源核对。
 
-不知道喜欢什么风格，可以先看参考与真实样页，保留喜欢的局部，再调整构图、字形、颜色与题盘外观。候选全部不合适时继续探索，不局限于本页的三个主题。风格确认后，再制作指定月份或范围。
+不知道喜欢什么风格，可以先看参考与真实样页，保留喜欢的局部，再调整构图、字形、颜色与题盘外观。候选全部不合适时继续探索，不局限于本页的六款范例。风格确认后，再制作指定月份或范围。
 
 ## 它怎样制作
 
