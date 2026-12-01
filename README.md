@@ -2,13 +2,29 @@
 
 **先了解用途与喜好，再用真实样页确定风格，制作适合纸笔解谜的日历 PDF。** 适用于 Codex，技能版本 **2.3.7**。
 
-题型目录涵盖 **35类谜题**：3类原生链路、32类扩展候选；下方三张样页只展示其中的一部分。
+题型目录涵盖 **35类谜题**：3类原生链路、32类扩展候选；下方范例展示其中的一部分。
 
-[下载三页试玩包](demo/trial-bundle.zip) · [先生成一张 PDF](examples/README.md) · [安装技能](#安装技能) · [反馈体验](docs/feedback.md)
+[看三款设计范例](examples/design-gallery/) · [下载最新试玩包](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/trial-bundle.zip) · [先生成一张 PDF](examples/README.md) · [安装技能](#安装技能)
+
+![极简迷宫、粉红数独与海岛桥梁](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/overview.png)
+
+## 三款设计范例
+
+欢迎喜欢谜题的小伙伴，打印制作自己的日历。最新三款都以 **2027年7月1日** 作示范，展示三种不同玩法，并按留白搭配短寄语、农历与趣味知识。
+
+| 款式 | 玩法 | 小内容模块 |
+| --- | --- | --- |
+| 留白 | 圆形迷宫 | 两行原创寄语 |
+| 数独俱乐部 | 经典数独 | 农历五月廿七 |
+| 海上散步 | 桥梁 | 一句海洋知识 |
+
+[查看完整范例与打印说明](examples/design-gallery/) · [下载A5题页](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/calendar-A5.pdf) · [独立答案](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/answers-A5.pdf) · [完整试玩包](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/trial-bundle.zip)
+
+这是三个定制设计范例，每页一道不同的题，并非全年成品或新增内置预设。纸幅A5，按实际大小／100%打印；先用一页确认纸张、细线和书写效果。
+
+## 更多题盘造型：早期三页试玩
 
 ![单色莲蓬、双色三角数回、彩色平面群岛桥梁](media/trial-overview.png)
-
-## 先玩三页
 
 三张真实 A5 日历分别为 **2027 年 7 月 1 日、3 日、4 日**。展示三种题盘造型、配色和繁简程度；这是三道样题，不是整月或全年成品。
 
@@ -94,7 +110,7 @@ python3 examples/first_calendar.py --date 2027-07-02 --output ./my-first-calenda
 
 ## 验证、许可与反馈
 
-当前三道样题均完成新鲜唯一性证明和独立规则核对；导出文件已检查日期星期、字体嵌入、题面线索与答案对应。详见 [试玩验证说明](demo/verification.md)。实体打印与真人难度仍待试用反馈。
+早期三页试玩的三道样题均完成新鲜唯一性证明和独立规则核对；导出文件已检查日期星期、字体嵌入、题面线索与答案对应。早期试玩见 [验证说明](demo/verification.md)，最新三款设计范例见 [文件核对说明](examples/design-gallery/verification.md)。实体打印与真人难度仍待试用反馈。
 
 技能 v2.3.7 的分发目录、安装副本与 ZIP 共53个文件逐项一致，技能格式与文档链接检查通过；本次未把历史98项回归结果当作新版重新跑过的结果。
 
