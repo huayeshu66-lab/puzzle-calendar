@@ -4,7 +4,7 @@
 
 题型目录涵盖 **35类谜题**：3类原生链路、32类扩展候选；下方范例展示其中的一部分。
 
-[看六款日历范例](#六款日历范例) · [下载试玩包](#下载试玩包) · [先生成一张 PDF](examples/README.md) · [安装技能](#安装技能)
+**[下载六款试玩包](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/six-examples-trial-bundle.zip) · [安装 Skill](#安装-skill)**
 
 ## 六款日历范例
 
@@ -26,14 +26,13 @@
 
 这是六款定制设计范例，每页一道题，并非整月或全年成品。蜂巢数回与三角数回属于同一规则家族，两个桥梁样页也是同一玩法的不同设计；六款外观不等于六种独立题型，也不代表新增六个内置预设。
 
-### 下载试玩包
+### 试玩包里有什么
 
-| 对应样页 | 日历题页 | 玩法与答案 | 完整试玩包 |
-| --- | --- | --- | --- |
-| 上排：留白、数独俱乐部、海上散步 | [A5 题页](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/calendar-A5.pdf) | [玩法与打印说明](examples/design-gallery/print-guide.md) · [独立答案](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/answers-A5.pdf) | [下载 ZIP](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/trial-bundle.zip) |
-| 下排：莲蓬、三角数回、平面群岛 | [A5 题页](demo/trial-calendar-A5.pdf) | [玩法与答案 PDF](demo/trial-rules-and-answers-A5.pdf) | [下载 ZIP](demo/trial-bundle.zip) |
+一次下载包含 **六页日历题页、六页独立答案、玩法与打印说明及许可文件**。题页与答案按上方图片顺序排列：上排从左到右为第1至3页，下排为第4至6页。
 
-打印选择 **A5、实际大小／100%、单面**。先用一页确认纸张、细线、笔迹和装订位置；各款具体说明随对应试玩包提供。双色指视觉配色，当前 PDF 不承诺印厂专色分版。
+**只想打印试玩，无需安装 Skill。** 想制作自己的日期、题型与款式，再查看下方“安装 Skill”。
+
+打印选择 **A5、实际大小／100%、单面**。先用一页确认纸张、细线、笔迹和装订位置；完整说明随统一试玩包提供。双色指视觉配色，当前 PDF 不承诺印厂专色分版。
 
 ## 35类谜题目录
 
@@ -78,7 +77,7 @@ python3 examples/first_calendar.py --date 2027-07-02 --output ./my-first-calenda
 
 得到日历、答案和玩法三个 PDF。默认英文，便于先验证新环境；传入可嵌入中文字体可切换中文。这个最小示例与上方宣传样页独立，不代表其他题型与信息来源已配置完成。
 
-## 安装技能
+## 安装 Skill
 
 下载 [puzzle-calendar-skill.zip](puzzle-calendar-skill.zip)，解压后把 `puzzle-calendar/` 放入 Codex 的 skills 目录（默认 `~/.codex/skills/`）。已有同名技能时，先保留自定义内容，再决定替换。
 
@@ -113,4 +112,4 @@ python3 examples/first_calendar.py --date 2027-07-02 --output ./my-first-calenda
 
 ## 宣传与分享
 
-[宣传六图](media/launch/) · [六图 PDF](media/launch-carousel.pdf) · [完整宣传与试玩素材](media/launch-assets.zip) · [发布文案](docs/launch-post.md)
+[宣传六图](media/launch/) · [六图 PDF](media/launch-carousel.pdf) · [历史宣传素材包](media/launch-assets.zip) · [发布文案](docs/launch-post.md)
