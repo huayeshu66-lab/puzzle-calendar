@@ -1,3 +1,38 @@
+Third-party notices for Puzzle Calendar 2.4.0
+
+The project MIT license does not replace the licenses listed below.
+
+Bundled Codebox circular-maze code:
+  puzzle-calendar/assets/codebox-maze/LICENSE
+  puzzle-calendar/assets/codebox-maze/source-manifest.json
+
+Bundled fonts (SIL Open Font License 1.1; full notices accompany the files):
+  puzzle-calendar/assets/Lora-OFL.txt
+  puzzle-calendar/assets/Tektur-OFL.txt
+  puzzle-calendar/assets/WorkSans-OFL.txt
+  puzzle-calendar/assets/fonts/NotoSansSC-OFL.txt
+  puzzle-calendar/assets/fonts/NotoSerifSC-OFL.txt
+
+PuzzleCalendarSans and PuzzleCalendarSerif are renamed static subsets of
+Noto Sans SC and Noto Serif SC, respectively, sourced from the official
+Google Fonts repository. Their coverage is GB2312 plus supported selected
+symbols, not all Unicode. Exact sources, transformations, hashes and coverage:
+  puzzle-calendar/assets/font-sources.json
+
+The bundled puzzle-publisher core is maintainer-owned project code released
+under the project MIT license, following ownership and publication
+authorization confirmed by the maintainer on 2026-12-02. Its provenance is in:
+  puzzle-calendar/vendor/puzzle-publisher/PROVENANCE.md
+Its inclusion here is explanatory; it is not attributed to a third party.
+
+Python dependencies installed during environment setup retain their own
+licenses in their installed distributions. Extended puzzle engines are not
+all bundled. The following Simon Tatham notice applies to the relevant puzzle
+source material used by the supplied examples; it does not relicense fonts or
+other dependencies.
+
+----- Simon Tatham puzzle source notice (preserved) -----
+
 This software is copyright (c) 2004-2024 Simon Tatham.
 
 Portions copyright Richard Boulton, James Harvey, Mike Pinna, Jonas

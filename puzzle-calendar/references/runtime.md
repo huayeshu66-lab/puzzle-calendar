@@ -5,7 +5,7 @@
 | 层级 | 当前事实 | 执行方式 |
 | --- | --- | --- |
 | 已实现 | 公历计划；原生3类内容；扩展后端适配；一页一题的月／周／每日PDF；独立答案、规则和校准；7种editorial每日预设；2.0任务与交付记录 | 先通过当前环境、组合与实际内容检查，再调用脚本 |
-| 有条件 | 扩展求解运行时、可嵌入中文字体、农历／节气／节假日数据、引文、专业排盘、用户图片或logo | 取得实际依赖／材料并记录版本、来源、适用范围 |
+| 有条件 | 扩展求解运行时、超出随包字体覆盖的字形、农历／节气／节假日数据、引文、专业排盘、用户图片或logo | 取得实际依赖／材料并记录版本、来源、适用范围 |
 | 需新增实现 | 未接通的制式或组合、DOCX、任意纸幅、多题月格、复杂双面拼版、真实纸雕／刀模等 | 保留用户目标，明确缺口；本次另行实现并验收后才称支持 |
 
 不能从目录有某题型、planner能排日期或样式名存在，推导整条生产链已可用。题型规格、独立验证和难度边界见 [backends.md](backends.md)；不把35个候选条目称为35类均稳定量产。
@@ -15,9 +15,56 @@
 答案与玩法的设计选项见 [交付安排](answer-and-rules.md)。当前基线只自动处理output.answers=separate；双面拼版、随机背面映射、直接编码答案的二维码、首玩前独立插页等需要另行实现并验收。现有first_occurrence是在首题页内印规则，不是首题前另印一页。不能把这些需求改成旧默认值以绕过检查。
 联网图形答案可复用 [Cloudflare 静态托管流程](qr-cloudflare.md)：使用用户账户发布答案页，再生成二维码。此流程已有单题发布和手机扫码验证经验；批量站点、日期映射与最终PDF仍须按任务实施核对，不等同于新增CLI参数或全年已验收。
 
+## 普通项目执行入口
+
+v2.4.0 的 `scripts/quickstart.py` 供具有本地文件与命令执行能力的助手使用，也可直接在终端运行。下载完整仓库即可开始，无需全局安装 Skill；客户端能力与原生导入方式见 [agent-platforms.md](agent-platforms.md)。本项目输出可打印 PDF，不安装桌面应用。
+
+在仓库根目录运行（Windows 将 `python3` 换成指向 Python 3.11+ 的 `python`）：
+
+```bash
+python3 puzzle-calendar/scripts/quickstart.py --doctor
+python3 puzzle-calendar/scripts/quickstart.py --setup-only
+python3 puzzle-calendar/scripts/quickstart.py --date 2027-07-01 --types sudoku:9 --output ./my-calendar
+```
+
+如果只下载了Skill ZIP，在解压后包含 `puzzle-calendar/` 的文件夹运行以上命令。若当前已进入 `puzzle-calendar/` 内部，则将命令中的 `puzzle-calendar/scripts/quickstart.py` 改为 `scripts/quickstart.py`；其余参数不变。
+
+`--doctor` 只读检查，不安装依赖或生成日历；首次尚未准备环境时报告未就绪是预期结果。`--setup-only` 准备隔离环境，不生成日历，默认位置为本skill的 `.runtime/venv`。可用 `--runtime-dir PATH` 选择其他位置，后续命令沿用同一参数。首次通过 pip 准备 Python 依赖需联网；原生引擎与中文字体已随包提供，原生制作无需 API key、Node.js 或其他已安装 Skill。解释器需 Python 3.11+，精确依赖版本见 [requirements.txt](../requirements.txt)。
+
+上面日期是演示值。实际执行应使用用户日期；缺少日期时先询问。范围用 `--start YYYY-MM-DD --end YYYY-MM-DD` 代替 `--date`，输出使用新目录。风格未确定只生成少量样页，选定或获明确自主定稿授权后才制作完整范围。
+
+| `--types` 选项 | 当前原生规格 |
+| --- | --- |
+| `sudoku:4`、`sudoku:9` | 4×4、9×9 数独 |
+| `nonogram:5`、`nonogram:10` | 5×5、10×10 黑白数织 |
+| `maze:10`、`maze:15` | 10×10、15×15 矩形网格迷宫 |
+
+混合题型用逗号分隔，如 `--types sudoku:9,nonogram:5,maze:10`。`--style minimal` 是默认样式；其余可选值为 `warm-editorial`、`swiss-type`、`eastern-book`、`newsprint`、`botanical`、`geometric`、`cyber-noir`。7种 editorial 预设沿用每日竖版等既有组合限制，不能据此承诺任意布局或复制六款定制宣传范例。
+
+快捷入口固定每日一页一题、竖版、独立答案与集中玩法；`--paper` 支持 `A5`（默认）或 `A4`，`--print-mode` 支持 `bw`（默认）或 `color`。`--difficulty` 可选 `easy`（默认）、`normal`、`mixed`，其中 `sudoku:4` 仅接受 `easy` 或 `mixed`。`--seed` 可固定出题种子，省略时随机生成并保存；`--timeout` 是出题预算秒数，默认600。自备字体用 `--font` 与 `--serif-font`，仍须为合格、可嵌入且覆盖当前文字的TTF／TTC。更复杂布局使用下面已有入口，不把底层renderer参数直接当成quickstart参数。
+
+制作完成后的输出层级：
+
+```text
+OUTPUT/
+  publication.pdf
+  answers.pdf
+  guide.pdf
+  calibration.pdf
+  manifest.json
+  layout-report.json
+  先读我.txt
+  production-private/
+    plan.json
+    request.json
+    records.json
+```
+
+`production-private/` 含答案与制作信息，分享题页时不必附上。预算耗尽或无合格题目时，保存 `status.json` 与制作记录，返回未完成；排版失败也保留已生成的题目与答案记录，并标记 `render_failed`。这些情况不交付可打印成品，不能把进度记录当成成功输出。环境就绪和命令成功不等于用户风格认可、实物试印或真人难度校准。此快捷入口也不替代下方长期任务流程，不能仅凭输出目录名称宣称符合2.0任务合同。
+
 ## 统一任务入口
 
-新建或长期续做推荐 [workflow.md](workflow.md) 的 `calendar_workflow.py`，以job.json为唯一需求源。prepare只导出输入并检查当前支持组合，不自动生成所有内容。
+需要完整任务记录或长期续做时，使用 [workflow.md](workflow.md) 的 `calendar_workflow.py`，以job.json为唯一需求源。prepare只导出输入并检查当前支持组合，不自动生成所有内容。
 
 ```text
 PYTHON SKILL_DIR/scripts/calendar_workflow.py init --request REQUEST.json --brief BRIEF.json --output NEW_JOB
@@ -33,15 +80,15 @@ prepare生成inputs/plan.json、appearance.json，已有信息或记录时还生
 
 扩展后端的`--types auto --difficulty challenge`按已配置profiles选择多种玩法和真实来源档位，不再依赖调用者手写固定八类；`--difficulty mixed`还可使用未标定难度的候选。实际规格、样本验证覆盖、A5测量条件及限制见[后端profiles](backends.md#已配置的多题型profiles)。显式`--types`与旧默认规格保持兼容。
 
-planner只需Python 3.11+标准库。原生生成／PDF需要已安装的puzzle-publisher/runtime、reportlab、pypdf和可嵌入中文字体；页脚logo另需Pillow。用可用的 `load_workspace_dependencies` 找现成解释器，不把作者缓存路径当作通用命令。
+planner只需Python 3.11+标准库。原生生成／PDF使用随包 `vendor/puzzle-publisher/runtime`、Python依赖清单中的reportlab／pypdf及随包中文字体；页脚logo使用Pillow。普通项目入口负责准备隔离环境。直接调用底层脚本时仍须使用已准备的解释器并传入合格字体；不要把作者缓存路径当作通用命令。
 
-先运行Publisher的doctor与capabilities。helper依次查同级puzzle-publisher和 `~/.codex/skills/puzzle-publisher`，也可显式传 `--publisher-dir`。它复用Publisher私有 `_Page/_geometry/_grid/_maze`，需记录实际版本／hash，升级后重验相关链路。doctor.ready不代表页面、难度、数据事实或实物已经通过。
+先运行本项目 `quickstart.py --doctor`。两个原生helper优先使用显式 `--publisher-dir`，未指定时依次查本skill的 `vendor/puzzle-publisher`、同级 `puzzle-publisher`、旧 `~/.codex/skills/puzzle-publisher`；新环境不依赖后两项。随包最小核心提供原生题型与绘图，不包含完整Publisher CLI，其来源、版本、逐文件hash和MIT许可见 [PROVENANCE.md](../vendor/puzzle-publisher/PROVENANCE.md)。renderer复用Publisher私有 `_Page/_geometry/_grid/_maze`，升级核心后重验相关链路。doctor通过不代表页面、难度、数据事实或实物已经通过。
 
 扩展后端需 `--source-project` 指向实际只读来源，所需编译器产物和Z3／cspuz依赖见backends.md；当前skill包不自带全部引擎。新生成文件写当前任务的新目录，不运行会覆盖历史固定输出的旧入口。
 
-assets附Work Sans Bold／Regular、Lora Regular、Tektur Medium及OFL许可。中文主字体由实际环境提供；eastern-book、newsprint和cyber-noir寄语需要可嵌入宋体。自动检测本机Songti SC-Regular；serif_font_path可以覆盖合格TTF／TTC，用户TTC取首字面，必须核中文覆盖与嵌入。缺失明确失败，不默换字体并保留原style标签；不打包商业中文字体。
+assets附Work Sans Bold／Regular、Lora Regular、Tektur Medium及各自OFL许可；`assets/fonts` 另附由官方Noto Sans SC与Noto Serif SC制作的静态子集，分别改名为PuzzleCalendarSans和PuzzleCalendarSerif。覆盖GB2312及来源字体支持的所选符号，具体来源、构建步骤、hash和字形范围见 [font-sources.json](../assets/font-sources.json)，不承诺所有生僻字、CJK扩展或emoji。quickstart使用随包无衬线／宋体，无需本机商业中文字体；底层renderer的 `serif_font_path` 仍可覆盖合格TTF／TTC，用户TTC取首字面。自定义内容必须核对覆盖与嵌入；缺字或缺少合格字体应明确报告，不默换字体并保留原style标签。
 
-任务迁移时用import-records复制冻结源记录与原题板，另注册信息、配置与证据，保留hash；prepare恢复已注册资产的可用路径。外部引擎与不可分发字体仍是运行依赖，缺失需补齐。可复现能力以真实续做试验说明，不只交出绝对路径清单。
+任务迁移时用import-records复制冻结源记录与原题板，另注册信息、配置与证据，保留hash；prepare恢复已注册资产的可用路径。原生核心和默认字体随项目迁移；扩展引擎或用户另外选择的字体仍须检查许可与实际可用性。可复现能力以真实续做试验说明，不只交出绝对路径清单。
 
 ## 底层脚本继续可用
 

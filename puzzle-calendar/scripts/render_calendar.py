@@ -36,6 +36,7 @@ def read_json(path):
 
 def publisher_path(value=None):
     candidates = [Path(value).expanduser()] if value else [
+        Path(__file__).resolve().parents[1] / 'vendor/puzzle-publisher',
         Path(__file__).resolve().parents[2] / 'puzzle-publisher',
         Path.home() / '.codex/skills/puzzle-publisher']
     for candidate in candidates:

@@ -15,11 +15,17 @@ SCOPE = ["exact", "D4", "sudoku_digit_relabeling"]
 
 
 def _engine(publisher_dir):
-    sibling = Path(__file__).resolve().parents[2] / "puzzle-publisher"
-    root = Path(publisher_dir) if publisher_dir else (sibling if sibling.is_dir() else Path.home() / ".codex/skills/puzzle-publisher")
-    runtime = (root / "runtime").resolve()
-    if not (runtime / "puzzle_engine/api.py").is_file():
-        raise ValueError(f"puzzle-publisher engine not found under {root}")
+    skill = Path(__file__).resolve().parents[1]
+    candidates = [Path(publisher_dir).expanduser()] if publisher_dir else [
+        skill / "vendor/puzzle-publisher",
+        skill.parent / "puzzle-publisher",
+        Path.home() / ".codex/skills/puzzle-publisher"]
+    for root in candidates:
+        runtime = (root / "runtime").resolve()
+        if (runtime / "puzzle_engine/api.py").is_file():
+            break
+    else:
+        raise ValueError("puzzle-publisher engine not found; use --publisher-dir")
     sys.path.insert(0, str(runtime))
     api = importlib.import_module("puzzle_engine.api")
     if Path(api.__file__).resolve().parent.parent != runtime:

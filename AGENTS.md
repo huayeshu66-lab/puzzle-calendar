@@ -1,0 +1,13 @@
+# Project execution guidance
+
+This repository makes printable Chinese puzzle calendars. It may be run as an ordinary local project; installing a global Skill is optional. Read `README.md` and `puzzle-calendar/SKILL.md` before production. Client capability and import details are in `puzzle-calendar/references/agent-platforms.md`.
+
+Use Python 3.11+. From the repository root, run `python3 puzzle-calendar/scripts/quickstart.py --doctor` for a read-only environment check, then `python3 puzzle-calendar/scripts/quickstart.py --setup-only` to prepare an isolated environment. On Windows use `python` instead of `python3`. The first pip dependency setup needs network access; native generation requires no API key or Node.js. The native core, dependency list and open-source Chinese fonts are included.
+
+Use the user's date or range. If missing, ask for it; do not silently choose today or a documentation example. An explicit example is `python3 puzzle-calendar/scripts/quickstart.py --date 2027-07-01 --types sudoku:9 --output ./my-calendar`. Choose a new output directory. For a range, replace `--date` with `--start YYYY-MM-DD --end YYYY-MM-DD`.
+
+Native types are `sudoku:4`, `sudoku:9`, `nonogram:5`, `nonogram:10`, `maze:10`, and `maze:15`; multiple types are comma-separated. `minimal` is the default style; the seven editorial style IDs and their limits are documented in `puzzle-calendar/references/runtime.md`. Extended engines and nonrectangular variants require their documented dependencies. The quickstart layout is daily portrait, one puzzle per page. `sudoku:4` accepts only `easy` or `mixed` difficulty. Read the runtime reference before using additional parameters.
+
+When style is unsettled, produce a small representative sample first, inspect the actual PDF, and obtain the user's choice before full-range production unless autonomous finalization was explicitly delegated. Preserve accepted pages, frozen puzzles and user choices during revisions. Record environment checks, content/PDF checks, user style acceptance, physical print checks and human difficulty separately.
+
+After successful generation, the output directory contains `publication.pdf`, `answers.pdf`, `guide.pdf`, `calibration.pdf`, `manifest.json`, `layout-report.json`, `先读我.txt` and `production-private/{plan,request,records}.json`. The private records contain answers and should be kept separate from public puzzle pages. A budget-exhausted run saves incomplete progress instead of printable PDFs; report that status accurately. This is a local document-generation project, not a desktop app deployment. Do not claim every chat client can execute it; ordinary Doubao chat may lack local command and file access.

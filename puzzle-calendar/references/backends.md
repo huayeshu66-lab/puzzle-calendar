@@ -29,13 +29,11 @@
 
 另8类：star_battle、nurikabe、kakuro、battleship、numberlink、lits、heyawake、nurimisaki。
 
-## 当前本机的扩展来源
+## 外部扩展来源
 
-现有多题型源码项目：
+扩展适配器依赖另行取得的多题型源码项目；该开发项目及其编译产物没有随本仓库分发，也没有可供新用户直接下载的完整扩展运行包。先取得符合下述接口的源码及许可，再通过 `--source-project SOURCE_PROJECT` 指定当前机器上的实际目录。
 
-`/Users/huahua/Documents/Codex/2026-09-29/referenced-chatgpt-conversation-this-is-an`
-
-通过 `--source-project` 指定该目录；路径不存在时询问新位置或报告缺失，不能声称skill包自带所有二进制与求解依赖。该源码是**外部只读依赖**，调用时只把新生成物写进当前任务的新job目录，不运行固定输出路径的旧main()，不覆盖历史样册。
+路径或组件不存在时报告缺失，不能把作者机器上的历史配置当成可用依赖，也不能声称skill包自带所有二进制与求解依赖。该源码是**外部只读依赖**，调用时只把新生成物写进当前任务的新job目录，不运行固定输出路径的旧main()，不覆盖历史样册。
 
 所需组件包括 `scripts/sample35/upstream.py`、`eight.py`、`verify_upstream.py`，`work/paper-probe/build/`中的编译生成器，Z3／cspuz依赖及相应来源代码。桥接器检查真实组件、版本／哈希及生成后的唯一性证据；只列目录不算支持。
 
