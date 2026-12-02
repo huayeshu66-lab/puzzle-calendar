@@ -2,7 +2,9 @@
 
 喜欢谜题，可以先打印一页，再设计自己的那一本。这组用同一个日期展示三种玩法、三种视觉风格，以及少量可选内容。
 
-[下载完整试玩包](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/trial-bundle.zip) · [A5 题页](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/calendar-A5.pdf) · [独立答案](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/answers-A5.pdf) · [玩法与打印说明](print-guide.md)
+**[下载六款试玩包](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/six-examples-trial-bundle.zip)** · [在首页看全部六款](../../README.md#六款日历范例)
+
+统一试玩包已包含本页三款，以及莲蓬蜂巢数回、几何三角数回和平面群岛桥梁；无需分别下载两组。
 
 ![极简迷宫、粉红数独、海岛桥梁三款日历](https://github.com/huayeshu66-lab/puzzle-calendar/releases/download/design-examples-20261201/overview.png)
 
@@ -35,9 +37,9 @@
 ## 打印与核对
 
 - 纸幅 **A5（148×210 毫米）**，选择实际大小／100%，先单面试印。
-- 题页与答案分开；两个 PDF 的页序均为留白、数独俱乐部、海上散步。
-- 题目答案与唯一性、日期星期、字体嵌入、题面几何和文字位置均已核对，详见[文件核对说明](verification.md)。实物显色、装订与真人难度仍需试玩。
+- 题页与答案分开，各六页且顺序相同。本页展示的留白、数独俱乐部、海上散步对应第1至3页；首页下排三款对应第4至6页。
+- 题目答案与唯一性、日期星期、字体嵌入、题面几何和文字位置均已核对，这三款原页的记录见[文件核对说明](verification.md)。实物显色、装订与真人难度仍需试玩。
 - 寄语为原创；农历与海洋知识的公开来源见[打印说明中的出处](print-guide.md#页上的小内容)。海岛装饰背景为 AI 辅助创作，正式日期、文字、题面和答案均单独精确排版。
-- [第三方许可](THIRD-PARTY-LICENSES.txt)随试玩包附上，其他素材说明见[仓库许可说明](../../docs/assets-and-license.md)。
+- [第三方许可](THIRD-PARTY-LICENSES.txt)已与另一组三款的许可一起保留在统一试玩包中，其他素材说明见[仓库许可说明](../../docs/assets-and-license.md)。
 
 想自己制作，可回到[项目首页](../../README.md)安装 Puzzle Calendar Skill；先说想做的日期、题型、打印方式与喜欢的样子，再确认一页真实样张。
