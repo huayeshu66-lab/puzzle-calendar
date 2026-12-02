@@ -1,6 +1,6 @@
 # Puzzle Calendar · 可定制谜题日历 Skill
 
-**先了解用途与喜好，再用真实样页确定风格，制作适合纸笔解谜的日历 PDF。** 适用于 Codex，技能版本 **2.3.7**。
+**欢迎喜欢谜题的小伙伴，自己打印制作一本日历。** 版本 **2.4.0** 可作为普通项目由具备本地文件与命令执行能力的助手运行，也可按客户端机制安装为 Skill。
 
 题型目录涵盖 **35类谜题**：3类原生链路、32类扩展候选；下方范例展示其中的一部分。
 
@@ -43,7 +43,7 @@
 | 涂格与观察 | 8 | 数织、数墙、点灯、帐篷、战舰、黑格视距、马赛克、磁铁 |
 | 分区与空间 | 10 | 星战、四格涂色、部屋、海岬、矩形分区、多米诺配对、地图着色、银河、围栏分区、镜面怪物 |
 
-**3类原生链路**为数独、数织、迷宫，常规制作依赖 `puzzle-publisher`；**32类扩展候选**来自24类 Tatham 接口及8类 cspuz／本地约束接口，需要配置对应生成、求解依赖。本仓库的最小入门示例可单独运行圆形迷宫。
+**3类原生链路**为数独、数织、矩形迷宫，所需 `puzzle-publisher` 核心、中文字体与 Python 依赖清单已随仓库提供。**32类扩展候选**来自24类 Tatham 接口及8类 cspuz／本地约束接口，仍需配置对应生成、求解依赖；圆形迷宫等形态另有独立入口。
 
 扩展配置中，**16类有挑战档候选规格**，其余16类用于混合或显式选题。这里的“挑战”沿用来源程序档位，尚未完成人类难度校准；部分扩展题型当前只有小规格实验能力。目录数量不表示安装 Skill 后35类均可开箱即用或任意规格稳定量产，每道新题仍须验解并检查版面。
 
@@ -64,22 +64,53 @@
 
 题盘可以采用蜂巢、三角、圆形通道、自然轮廓或无整体边框。外观变化须保留真实规则结构与线索归属；“解答后显现”只作少量点缀。设计储备不等于每种题材都已内置一键生成。
 
-## 先生成一张 PDF
+## 一句话，先做一张自己的日历
 
-[入门示例](examples/README.md) 使用自带的圆形迷宫代码，只需 **Python 3.11+、Node.js 和 ReportLab**，无需先配置外部多题型引擎。
+把下面这句话发给具备本地执行能力的助手：
 
-在仓库根目录运行：
+> 帮我下载 GitHub 上 huayeshu66-lab/puzzle-calendar，按仓库说明准备独立运行环境，并为我制作一张 2027年7月1日的中文数独日历，先给我看样页。
+
+日期是示例，请换成你要的日期；没有提供日期时，助手应先问清日期或范围。这里下载的是制作日历的项目，不是桌面应用。Codex、WorkBuddy、Qoder 等可按实际客户端能力执行；普通豆包聊天窗口不能据此保证能在电脑上生成文件。能力要求、导入方式与实测边界见 [跨助手说明](puzzle-calendar/references/agent-platforms.md)。
+
+### 自己运行
+
+下载完整仓库，安装 **Python 3.11+**，在仓库根目录先检查环境：
 
 ```bash
-python3 -m pip install -r examples/requirements.txt
-python3 examples/first_calendar.py --date 2027-07-02 --output ./my-first-calendar
+python3 puzzle-calendar/scripts/quickstart.py --doctor
 ```
 
-得到日历、答案和玩法三个 PDF。默认英文，便于先验证新环境；传入可嵌入中文字体可切换中文。这个最小示例与上方宣传样页独立，不代表其他题型与信息来源已配置完成。
+此命令只检查，不安装。首次尚未准备环境时会报告未就绪；接着准备隔离环境：
+
+```bash
+python3 puzzle-calendar/scripts/quickstart.py --setup-only
+```
+
+首次安装 Python 依赖需要联网；中文字体和原生题型核心已随包提供。原生链路不需要 API key、Node.js 或另外安装 `puzzle-publisher`。环境准备好后生成中文 A5 样页：
+
+```bash
+python3 puzzle-calendar/scripts/quickstart.py --date 2027-07-01 --types sudoku:9 --output ./my-calendar
+```
+
+Windows 将命令中的 `python3` 换为 `python`；它需要指向 Python 3.11 或更新版本。请使用新的输出目录。
+
+制作完成后，输出目录直接包含 `publication.pdf` 题页、`answers.pdf` 答案、`guide.pdf` 玩法、`calibration.pdf` 打印校准页、`先读我.txt`，以及核对报告和 `production-private/` 制作记录。制作记录含答案，分享题页时不必附上。先查看题页与答案，再决定继续制作的风格和范围。
+
+| 原生题型 | `--types` 可用值 |
+| --- | --- |
+| 数独 | `sudoku:4`、`sudoku:9` |
+| 数织 | `nonogram:5`、`nonogram:10` |
+| 矩形迷宫 | `maze:10`、`maze:15` |
+
+`--style minimal` 为默认样式；也可试用7种已有每日预设：`warm-editorial`、`swiss-type`、`eastern-book`、`newsprint`、`botanical`、`geometric`、`cyber-noir`。它们是基础排版预设，不等于上方六款定制范例。
+
+选定风格后可用 `--start YYYY-MM-DD --end YYYY-MM-DD` 代替单日 `--date` 制作范围，混合题型用逗号分隔，例如 `--types sudoku:9,nonogram:5,maze:10`。日期须来自你的要求，不能把示例日期当默认值。更多参数、支持组合与续做方式见 [运行能力](puzzle-calendar/references/runtime.md)。
 
 ## 安装 Skill
 
-下载 [puzzle-calendar-skill.zip](puzzle-calendar-skill.zip)，解压后把 `puzzle-calendar/` 放入 Codex 的 skills 目录（默认 `~/.codex/skills/`）。已有同名技能时，先保留自定义内容，再决定替换。
+作为普通项目运行无需安装到全局 skills 目录。经常制作日历时，可下载 [puzzle-calendar-skill.zip](puzzle-calendar-skill.zip)，保留完整 `puzzle-calendar/` 目录并按客户端的 Skill 导入方式安装；各客户端差异见 [跨助手说明](puzzle-calendar/references/agent-platforms.md)。
+
+在 Codex 中，可将该目录放入 skills 目录（默认 `~/.codex/skills/`）。已有同名技能时，先保留自定义内容，再决定替换。安装包包含原生核心、字体和依赖清单；首次使用仍需准备 Python 隔离环境。
 
 在新对话中调用 `$puzzle-calendar`，例如：
 
@@ -90,7 +121,7 @@ python3 examples/first_calendar.py --date 2027-07-02 --output ./my-first-calenda
 | 内容 | 当前情况 |
 | --- | --- |
 | 日期计划、任务记录、PDF 排版与交付检查 | 已有脚本，按实际纸幅、题量与模块组合核对 |
-| 原生谜题与常规 PDF 链路 | 另需 `puzzle-publisher`、ReportLab、pypdf 及中文字体 |
+| 原生谜题与常规 PDF 链路 | 自带3类原生核心、开源中文字体与依赖清单；用 `quickstart.py` 准备 Python 隔离环境 |
 | 扩展题型 | 需配置外部生成／求解依赖；题型名称不代表任意规格稳定量产 |
 | 蜂巢／三角数回、圆形迷宫、无框桥梁 | 有独立入口和实例级验证，尚未全部并入自动年度轮换 |
 | 农历、节气、节假日、引语及个人排盘 | 按选择取得相应数据或工具并核对 |
@@ -98,13 +129,13 @@ python3 examples/first_calendar.py --date 2027-07-02 --output ./my-first-calenda
 
 [技能入口](puzzle-calendar/SKILL.md) · [运行能力](puzzle-calendar/references/runtime.md) · [题盘形态](puzzle-calendar/references/puzzle-forms.md) · [任务续做](puzzle-calendar/references/workflow.md)
 
-技能文档中的开发机器路径是历史接入记录，换环境需重新定位。本仓库未附全部外部引擎或商业中文字体。
+普通项目入口从当前仓库定位运行核心和字体，不依赖作者的 `~/.codex/skills`。部分扩展接口保留历史接入说明，使用时仍需定位实际外部来源；仓库未附全部扩展引擎，也不分发商业中文字体。
 
 ## 验证、许可与反馈
 
 早期三页试玩的三道样题均完成新鲜唯一性证明和独立规则核对；导出文件已检查日期星期、字体嵌入、题面线索与答案对应。早期试玩见 [验证说明](demo/verification.md)，最新三款设计范例见 [文件核对说明](examples/design-gallery/verification.md)。实体打印与真人难度仍待试用反馈。
 
-技能 v2.3.7 的分发目录、安装副本与 ZIP 共53个文件逐项一致，技能格式与文档链接检查通过；本次未把历史98项回归结果当作新版重新跑过的结果。
+v2.4.0 已完成 macOS 全新环境及安装包迁移验证，31项回归检查通过，具体范围和网络下载情况见 [独立运行验证](docs/runtime-verification.md)。命令完成、数字文件检查、客户端端到端实测、用户风格认可和实物打印是不同结论；跨客户端状态以 [跨助手说明](puzzle-calendar/references/agent-platforms.md) 为准，不沿用历史版本的文件数量或回归结果。
 
 原创代码与文档采用 [MIT 许可](LICENSE)。第三方代码、题型来源与字体保留各自许可；AI 辅助图形、结构化题面及示例材料的说明见 [素材与许可](docs/assets-and-license.md)。宣传图展示真实 PDF 渲染，没有冒充实物照片。
 

@@ -2,13 +2,21 @@
 name: puzzle-calendar
 description: Design and produce printable puzzle calendars from user intent, including dated puzzle pages, style exploration, revisions, verified answers, print layouts, and resumable delivery. Use for 谜题日历、每日一题日历、可打印益智台历. Ordinary puzzle booklets belong to puzzle-publisher.
 metadata:
-  version: "2.3.7"
+  version: "2.4.0"
 ---
 
 # Puzzle Calendar 谜题日历
 
 把“用户怎样使用”转成有判断的日历设计，再交付日期正确、题目可解且不重复、便于阅读和落笔的真实文档。默认中文，制作记录可用英文技术字段。
 本 skill 同时负责需求、设计、内容、验收与交付；不能以一份题库、规范、效果图或安装成功代替成品。
+
+## 0. 先定位当前项目与执行入口
+
+本目录可以安装为 Skill，也可以随完整 GitHub 仓库作为普通项目执行；无需预先依赖 Codex 的全局目录。跨客户端能力和导入边界见 [跨助手说明](references/agent-platforms.md)。助手须能读写本地文件并运行命令；普通豆包聊天窗口不能默认具有这些能力，也不要把本项目描述成桌面应用部署。
+
+原生样页优先用本目录的 `scripts/quickstart.py`。先用 `--doctor` 只读检查环境，再用 `--setup-only` 创建隔离环境并安装依赖；具体命令与输出见 [运行能力](references/runtime.md#普通项目执行入口)。完整仓库已带3类原生核心、依赖清单及开源中文字体；首次 pip 安装需要联网，原生生成无需 API key 或 Node.js。缺少 Python 时说明具体缺口，不改用作者电脑缓存路径。
+
+制作前从用户请求确定日期或范围；未给日期先补问，不把文档演示日期或当天静默作为用户日期。风格未选定先少量真实样页，沿用已确认方向；`--start`／`--end` 可制作范围，但不代表已获批批量风格。默认 `minimal` 与7种每日预设只是起点，具体规格见运行能力。
 
 ## 1. 先理解使用情境
 

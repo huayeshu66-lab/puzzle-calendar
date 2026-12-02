@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "snapshot_date": "2026-12-02",
+  "source": "Maintainer-installed puzzle-publisher runtime; local source snapshot",
+  "source_package_version": "0.2.0",
+  "engine_version": "0.1.0",
+  "publisher_version": "0.2.0",
+  "source_manifest_sha256": "d579bfdd939c80877e0cb8e25f8e16ec6cb1bc2b6dc1bffff43399bab51c7250",
+  "license_status": "The maintainer confirmed ownership of puzzle-publisher and authorized its release with Puzzle Calendar under the project MIT license on 2026-12-02.",
+  "files": [
+    {
+      "path": "runtime/puzzle_engine/__init__.py",
+      "sha256": "c56291afecda20a76bc842d1f88fd052fb7c4ab99d183b58c871703478d0145f",
+      "bytes": 109
+    },
+    {
+      "path": "runtime/puzzle_engine/api.py",
+      "sha256": "816bd920a35051225470a3493fbf3a7af9309f0e4a93b418cff9370bff49e86c",
+      "bytes": 7692
+    },
+    {
+      "path": "runtime/puzzle_engine/common.py",
+      "sha256": "da944f49bf0ddd98c839513d01389cf50b8b42ca7c58f58c3654b50dfb14847c",
+      "bytes": 4938
+    },
+    {
+      "path": "runtime/puzzle_engine/sudoku.py",
+      "sha256": "bdffaadb766b472ee5db472680a83ed3aba28aa919236d04ce60214c94b32adc",
+      "bytes": 10076
+    },
+    {
+      "path": "runtime/puzzle_engine/nonogram.py",
+      "sha256": "72b27a6d794147e309c4ca1c897f7789e9453d2984b3425fbe3365911bc8ce30",
+      "bytes": 10584
+    },
+    {
+      "path": "runtime/puzzle_engine/maze.py",
+      "sha256": "26a217eb656a026d872f00909088904b2fbc74712c57ab60763db813c7fef9f2",
+      "bytes": 11331
+    },
+    {
+      "path": "runtime/puzzle_publisher/__init__.py",
+      "sha256": "f00c1c5654070d05193e783e1a1e34ccc5aa59336251ce82c3f8b3850dba682e",
+      "bytes": 99
+    },
+    {
+      "path": "runtime/puzzle_publisher/difficulty.py",
+      "sha256": "12b22ddbd16f358d4978c2af90c456d007001e8364cc83ad6d129ea4c266ea31",
+      "bytes": 14388
+    },
+    {
+      "path": "runtime/puzzle_publisher/render.py",
+      "sha256": "1f711e1b5154f4d7f18065ab8ce426107af306b28f4f5aae8518a55349a9cc95",
+      "bytes": 33379
+    }
+  ],
+  "license": "MIT",
+  "license_file": "LICENSE",
+  "ownership_confirmed_on": "2026-12-02",
+  "authorization_source": "Maintainer confirmation in the project conversation"
+}
