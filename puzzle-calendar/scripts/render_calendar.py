@@ -254,7 +254,7 @@ def draw_pages(request, entries, public, destination, options, font, *, solution
             from page_design import editorial_board_bottom
             bottom=editorial_board_bottom(height,appearance)
         else:
-            y = puzzle_caption(page,title,record,y,
+            y = puzzle_caption(page,title,record,y,show_title=appearance['show_puzzle_title'],
                                hint=appearance['show_rule_hint'] and not full and options['instructions']!='none')
             bottom = rule_lane(page,record,full,answer=solutions is not None)
         editing_font=page.font

@@ -1,4 +1,4 @@
-Third-party notices for Puzzle Calendar 2.4.0
+Third-party notices for Puzzle Calendar 2.4.1
 
 The project MIT license does not replace the licenses listed below.
 

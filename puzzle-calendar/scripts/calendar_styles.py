@@ -9,7 +9,7 @@ import re
 MM=72/25.4
 ASSETS=Path(__file__).resolve().parents[1]/'assets'
 STYLE_PRESETS={
-    'warm-editorial':{'name_zh':'暖橙编辑','version':'1.0','accent_color':'#F58B1F','display_asset':'WorkSans-Bold.ttf','serif_body':False},
+    'warm-editorial':{'name_zh':'晴蓝编辑','version':'1.1','accent_color':'#64ADFF','display_asset':'WorkSans-Bold.ttf','serif_body':False},
     'swiss-type':{'name_zh':'瑞士大字','version':'1.0','accent_color':'#B6442D','display_asset':'WorkSans-Bold.ttf','serif_body':False},
     'eastern-book':{'name_zh':'东方书卷','version':'1.0','accent_color':'#A84840','display_asset':'Lora-Regular.ttf','serif_body':True},
     'newsprint':{'name_zh':'复古报刊','version':'1.0','accent_color':'#202020','display_asset':'Lora-Regular.ttf','serif_body':True},
@@ -92,6 +92,8 @@ def configure_page(page,appearance):
                        style_version=get_style(appearance['style_id'])['version'])
     page.record['font_roles']={role:deepcopy(metadata) for role in
                               ('calendar_year','calendar_month','weekday','information','puzzle_title')}
+    if not appearance.get('show_puzzle_title', True):
+        page.record['font_roles'].pop('puzzle_title', None)
     if get_style(appearance['style_id']).get('serif_quote'):
         page.quote_font,quote_metadata=serif_font(appearance)
         page.record['font_roles'].update(quote=quote_metadata,

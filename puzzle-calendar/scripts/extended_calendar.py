@@ -109,7 +109,7 @@ def overlay(entry, record, request, width, height, font, theme, print_mode, inst
             from page_information import draw_information
             y=draw_information(page,information_modules,y,width-26,font_size=11,
                                show_titles=appearance['show_information_titles'])
-        y=puzzle_caption(page,title,record,y,
+        y=puzzle_caption(page,title,record,y,show_title=appearance['show_puzzle_title'],
                          hint=appearance['show_rule_hint'] and not show and instructions!='none',extended=True)
         bottom=rule_lane(page,record,show,extended=True,answer=answer)
     draw_footer(page,appearance,record['puzzle_id'],page_number,page_total)

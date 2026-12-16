@@ -1,6 +1,6 @@
 # Puzzle Calendar · 可定制解谜日历 Skill
 
-**欢迎喜欢谜题的小伙伴，自己打印制作一本日历。** 版本 **2.4.0** 可作为普通项目由具备本地文件与命令执行能力的助手运行，也可按客户端机制安装为 Skill。
+**欢迎喜欢谜题的小伙伴，自己打印制作一本日历。** 版本 **2.4.2** 可作为普通项目由具备本地文件与命令执行能力的助手运行，也可按客户端机制安装为 Skill。
 
 题型目录涵盖 **35类谜题**：3类原生链路、32类扩展候选；下方范例展示其中的一部分。
 
@@ -49,6 +49,14 @@
 
 蜂巢数回、三角数回、圆形迷宫等是相应规则的网格或外形变体，不额外增加35类的计数。完整规格、依赖和限制见 [题型与后端说明](puzzle-calendar/references/backends.md)；扩展配置见 [题型配置目录](puzzle-calendar/data/puzzle-profiles.json)。
 
+## 让题盘成为主题的一部分
+
+可以直接说“想做太空歌剧风格，蓝白为主，简洁一点”。助手先从解题动作出发设计画面，再检查真实题页和答案。下图是同一道回路题去掉页眉的对照。右边的舱门就是连线节点，舱壁就是玩家可以画线的边。
+
+![同题两种画法](puzzle-calendar/references/board-first.png)
+
+只想要素面题盘或独立题图也可以直接说明。主题设计需要助手按真题构图、重绘和审阅。基础命令提供通用排版，图中的环形回路是定制示例。
+
 ## 日期与谜题是核心，其余按需选择
 
 农历、节气、节假日、寄语、随手记、专用记录、答案二维码等均为可选模块，可以搭配，也可以全部不加。普通随手记与解题用时等专用记录分别选择；事实信息按地区、年份和来源核对。
@@ -86,7 +94,7 @@ python3 puzzle-calendar/scripts/quickstart.py --doctor
 python3 puzzle-calendar/scripts/quickstart.py --setup-only
 ```
 
-首次安装 Python 依赖需要联网；中文字体和原生题型核心已随包提供。原生链路不需要 API key、Node.js 或另外安装 `puzzle-publisher`。环境准备好后生成中文 A5 样页：
+首次安装 Python 依赖需要联网；中文字体和原生题型核心已随包提供。普通下载失败时，默认包源下会自动尝试官方文件的分段下载与校验；已有本地依赖包也可通过 `--wheelhouse` 离线安装，详见[下载备用与离线安装](puzzle-calendar/references/runtime.md#下载备用与离线安装)。原生链路不需要 API key、Node.js 或另外安装 `puzzle-publisher`。环境准备好后生成中文 A5 样页：
 
 ```bash
 python3 puzzle-calendar/scripts/quickstart.py --date 2027-07-01 --types sudoku:9 --output ./my-calendar
@@ -101,6 +109,8 @@ Windows 将命令中的 `python3` 换为 `python`；它需要指向 Python 3.11 
 | 数独 | `sudoku:4`、`sudoku:9` |
 | 数织 | `nonogram:5`、`nonogram:10` |
 | 矩形迷宫 | `maze:10`、`maze:15` |
+
+题页和答案页默认显示题型名称，与独立玩法册一致。需要隐藏时加 `--hide-puzzle-title`，答案页仍标明“答案”，玩法册仍保留题型名称。
 
 `--style minimal` 为默认样式；也可试用7种已有每日预设：`warm-editorial`、`swiss-type`、`eastern-book`、`newsprint`、`botanical`、`geometric`、`cyber-noir`。它们是基础排版预设，不等于上方六款定制范例。
 
@@ -135,7 +145,7 @@ Windows 将命令中的 `python3` 换为 `python`；它需要指向 Python 3.11 
 
 早期三页试玩的三道样题均完成新鲜唯一性证明和独立规则核对；导出文件已检查日期星期、字体嵌入、题面线索与答案对应。早期试玩见 [验证说明](demo/verification.md)，最新三款设计范例见 [文件核对说明](examples/design-gallery/verification.md)。实体打印与真人难度仍待试用反馈。
 
-v2.4.0 已完成 macOS 全新环境及安装包迁移验证，31项回归检查通过，具体范围和网络下载情况见 [独立运行验证](docs/runtime-verification.md)。命令完成、数字文件检查、客户端端到端实测、用户风格认可和实物打印是不同结论；跨客户端状态以 [跨助手说明](puzzle-calendar/references/agent-platforms.md) 为准，不沿用历史版本的文件数量或回归结果。
+[查看安装、样页与回归检查范围](docs/runtime-verification.md)。安装成功、题目正确、视觉确认和实物试印分别记录。
 
 原创代码与文档采用 [MIT 许可](LICENSE)。第三方代码、题型来源与字体保留各自许可；AI 辅助图形、结构化题面及示例材料的说明见 [素材与许可](docs/assets-and-license.md)。宣传图展示真实 PDF 渲染，没有冒充实物照片。
 

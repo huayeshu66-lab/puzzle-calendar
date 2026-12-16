@@ -1,0 +1,12 @@
+# Keep checked-out sources byte-identical to the portable ZIP on every OS.
+* text=auto eol=lf
+*.zip binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary

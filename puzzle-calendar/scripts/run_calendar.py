@@ -31,6 +31,11 @@ def parser():
     p.add_argument('--difficulty', choices=('easy', 'normal', 'mixed'), default='easy')
     p.add_argument('--seed', help='可复现的出题种子；省略则随机创建并保存')
     p.add_argument('--style', choices=STYLES, default='minimal')
+    titles = p.add_mutually_exclusive_group()
+    titles.add_argument('--show-puzzle-title', action='store_true', default=True,
+                        help='在题页及答案页显示题型名称（默认）。')
+    titles.add_argument('--hide-puzzle-title', action='store_false', dest='show_puzzle_title',
+                        help='隐藏题页及答案页的题型名称，保留答案标记和独立玩法册名称。')
     p.add_argument('--paper', choices=('A4', 'A5'), default='A5')
     p.add_argument('--print-mode', choices=('bw', 'color'), default='bw')
     p.add_argument('--font', help='自备可嵌入的中文 TTF/TTC；默认随包常用字字体')
@@ -130,6 +135,7 @@ def generate(args, plan, output, fonts):
             return 5
         appearance = {'layout': 'classic' if args.style == 'minimal' else 'editorial',
                       'style_id': 'warm-editorial' if args.style == 'minimal' else args.style,
+                      'show_puzzle_title': args.show_puzzle_title,
                       'serif_font_path': str(fonts['serif'])}
         print('正在排版并核对日期、答案和字体……', file=sys.stderr, flush=True)
         rendered = Path(temp) / 'rendered'
@@ -162,6 +168,11 @@ def generate(args, plan, output, fonts):
 
 
 def main(argv=None):
+    # Keep JSON paths and Chinese diagnostics readable in redirected Windows
+    # terminals as well as UTF-8 hosts; this changes only this process's streams.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     args = parser().parse_args(argv)
     try:
         plan, output, fonts = validate(args)

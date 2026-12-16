@@ -13,7 +13,7 @@ def normalize_appearance(value=None):
     """Public page choices, separate from content identity and book metadata."""
     from calendar_styles import get_style
     defaults = {'book_title':'','show_information_titles':False,
-                'show_rule_hint':False,'show_puzzle_id':False,
+                'show_rule_hint':False,'show_puzzle_title':True,'show_puzzle_id':False,
                 'show_page_number':False,'footer':None,'layout':'classic',
                 'accent_color':None,'style_id':'warm-editorial','serif_font_path':None}
     if value is None:value={}
@@ -30,7 +30,7 @@ def normalize_appearance(value=None):
         raise ValueError('layout must be classic or editorial')
     if not isinstance(result['accent_color'],str) or not re.fullmatch(r'#[0-9A-Fa-f]{6}',result['accent_color']):
         raise ValueError('accent_color requires #RRGGBB')
-    for key in ('show_information_titles','show_rule_hint','show_puzzle_id','show_page_number'):
+    for key in ('show_information_titles','show_rule_hint','show_puzzle_title','show_puzzle_id','show_page_number'):
         if type(result[key]) is not bool:
             raise ValueError(key+' must be boolean')
     def text(value, name):
@@ -119,9 +119,14 @@ def editorial_caption(page, title, board_bottom, modules, appearance):
     modules=date_information(page,modules,appearance)
     cyber=appearance['style_id']=='cyber-noir'
     name,answer=title.removesuffix(' · 答案'),title.endswith(' · 答案')
-    upright=cyber and re.fullmatch(r'[\u3400-\u4dbf\u4e00-\u9fff]{2,5}',name)
+    upright=appearance['show_puzzle_title'] and cyber and re.fullmatch(r'[\u3400-\u4dbf\u4e00-\u9fff]{2,5}',name)
     top=board_bottom+5
-    if upright:
+    if not appearance['show_puzzle_title']:
+        end=board_bottom
+        if answer:
+            top=board_bottom+2
+            end=top+page.text('答案',page.width/2,top,9.5,align='center',role='answer_label')
+    elif upright:
         label_top=page.height-38
         if board_bottom+3>label_top:raise ValueError('Vertical puzzle label conflicts with the complete board')
         box=vertical_label(page,name,18,label_top,11,4.5,'puzzle_title')
@@ -219,9 +224,17 @@ def rule_lane(page, record, full, *, extended=False, answer=False):
     return start-6
 
 
-def puzzle_caption(page, title, record, top, *, hint=False, extended=False):
+def puzzle_caption(page, title, record, top, *, show_title=True, hint=False, extended=False):
     from rule_notes import rule_hint
-    top += page.text(title, 13, top, 13, role='puzzle_title', bold=True)+3
+    if show_title:
+        top += page.text(title, 13, top, 13, role='puzzle_title', bold=True)+3
+    else:
+        # Keep the same playing area on both pages even with a separate answer label.
+        from reportlab.pdfbase import pdfmetrics
+        ascent, descent = pdfmetrics.getAscentDescent(page.font, 10)
+        if title.endswith(' · 答案'):
+            page.text('答案', 13, top, 10, role='answer_label')
+        top += (ascent-descent)/MM+2
     cue = rule_hint(record, extended=extended) if hint else ''
     if cue:
         top = page.wrap(cue, 13, top, page.width-26, 10, role='rule_hint')+4

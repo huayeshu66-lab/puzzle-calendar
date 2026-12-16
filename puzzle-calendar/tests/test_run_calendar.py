@@ -1,5 +1,6 @@
 """CLI boundary checks without third-party dependencies or installed Skills."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -11,8 +12,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/run_calendar.py'
 
 class RunnerTests(unittest.TestCase):
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, '-I', str(SCRIPT), *args],
-                              capture_output=True, text=True, timeout=20)
+        return subprocess.run([sys.executable, '-I', '-X', 'utf8', str(SCRIPT), *args],
+                              capture_output=True, text=True, encoding='utf-8', timeout=20)
 
     def test_valid_leap_day_needs_no_dependencies_or_output_write(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -37,19 +38,30 @@ class RunnerTests(unittest.TestCase):
                 self.assertIn(error, result.stderr.lower())
                 self.assertFalse(output.exists())
 
-    def test_existing_directory_and_broken_symlink_are_never_overwritten(self):
+    def test_existing_directory_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'existing'
             output.mkdir()
             sentinel = output / 'keep.txt'
             sentinel.write_text('user work')
-            link = Path(temp) / 'broken'
-            link.symlink_to(Path(temp) / 'missing')
-            for target in (output, link):
-                result = self.run_cli('--date', '2027-07-01', '--output', str(target), '--validate-only')
-                self.assertEqual(result.returncode, 2)
-                self.assertIn('exists', result.stderr)
+            result = self.run_cli('--date', '2027-07-01', '--output', str(output), '--validate-only')
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('exists', result.stderr)
             self.assertEqual(sentinel.read_text(), 'user work')
+
+    def test_broken_symlink_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as temp:
+            link = Path(temp) / 'broken'
+            try:
+                link.symlink_to(Path(temp) / 'missing')
+            except OSError as error:
+                if os.name == 'nt' and getattr(error, 'winerror', None) == 1314:
+                    self.skipTest('Windows lacks permission to create a symlink (winerror 1314)')
+                raise
+            result = self.run_cli('--date', '2027-07-01', '--output', str(link), '--validate-only')
+            self.assertEqual(result.returncode, 2)
+            self.assertIn('exists', result.stderr)
+            self.assertTrue(link.is_symlink())
 
     def test_completed_puzzles_survive_rendering_failure(self):
         try:

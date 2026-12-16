@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import csv
 import hashlib
 import importlib.util
@@ -14,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 
 
@@ -40,12 +42,50 @@ if not a.validate_only:
     }))
 '''
 
+DOWNLOAD_HELPER = '''import argparse, hashlib, json, os, shutil, sys, time
+from pathlib import Path
+p = argparse.ArgumentParser()
+p.add_argument("--requirements", required=True)
+p.add_argument("--dest", required=True)
+p.add_argument("--timeout", type=float, required=True)
+a = p.parse_args()
+time.sleep(float(os.environ.get("FIXTURE_HELPER_SLEEP", "0")))
+dest = Path(a.dest)
+dest.mkdir(parents=True, exist_ok=True)
+(dest / "helper-call.json").write_text(json.dumps({"requirements": a.requirements, "timeout": a.timeout,
+                                               "python": sys.executable}))
+if os.environ.get("FIXTURE_HELPER_FAIL"):
+    raise SystemExit("simulated official download failure")
+requirements = Path(a.requirements)
+wheels = []
+for line in requirements.read_text(encoding="utf-8").splitlines():
+    name, version = line.split("==")
+    wheel = Path(os.environ["FIXTURE_WHEELHOUSE"]) / f"{name.replace('-', '_')}-{version}-py3-none-any.whl"
+    target = dest / wheel.name
+    shutil.copy2(wheel, target)
+    wheels.append({"name": name, "version": version, "path": str(target), "filename": target.name,
+                   "sha256": hashlib.sha256(target.read_bytes()).hexdigest()})
+manifest = {"schema": 1, "source": "official-pypi", "requirements": str(requirements),
+            "requirements_sha256": hashlib.sha256(requirements.read_bytes()).hexdigest(),
+            "dest": str(dest), "wheels": wheels}
+fault = os.environ.get("FIXTURE_MANIFEST_FAULT")
+if fault == "missing":
+    manifest["wheels"] = []
+elif fault == "version":
+    wheels[0]["version"] = "2.0.0"
+elif fault == "hash":
+    wheels[0]["sha256"] = "0" * 64
+elif fault == "outside":
+    wheels[0]["path"] = str(wheel)
+print(json.dumps(manifest))
+'''
 
-def make_wheel(destination: Path, version: str) -> None:
+
+def make_wheel(destination: Path, version: str, *, build=None, value=None) -> None:
     """Build a known local wheel; pip must not contact an index in these tests."""
     info = f"calendar_test_dep-{version}.dist-info"
     files = {
-        "calendar_test_dep/__init__.py": f'VALUE = "{version}"\n'.encode(),
+        "calendar_test_dep/__init__.py": f'VALUE = "{version if value is None else value}"\n'.encode(),
         f"{info}/METADATA": f"Metadata-Version: 2.1\nName: calendar-test-dep\nVersion: {version}\n".encode(),
         f"{info}/WHEEL": b"Wheel-Version: 1.0\nGenerator: fixture\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
     }
@@ -57,7 +97,8 @@ def make_wheel(destination: Path, version: str) -> None:
     buffer = io.StringIO()
     csv.writer(buffer, lineterminator="\n").writerows(rows)
     files[f"{info}/RECORD"] = buffer.getvalue().encode()
-    with zipfile.ZipFile(destination / f"calendar_test_dep-{version}-py3-none-any.whl", "w") as archive:
+    build_part = f"-{build}" if build is not None else ""
+    with zipfile.ZipFile(destination / f"calendar_test_dep-{version}{build_part}-py3-none-any.whl", "w") as archive:
         for name, data in files.items():
             archive.writestr(name, data)
 
@@ -78,6 +119,7 @@ class QuickstartTests(unittest.TestCase):
         if SCRIPT.exists():
             shutil.copy2(SCRIPT, self.script)
         (self.skill / "scripts" / "run_calendar.py").write_text(RUNNER)
+        (self.skill / "scripts" / "download_wheels.py").write_text(DOWNLOAD_HELPER)
         (self.skill / "requirements.txt").write_text("calendar-test-dep==1.2.3\n")
         fonts = self.skill / "assets" / "fonts"
         fonts.mkdir(parents=True)
@@ -90,13 +132,15 @@ class QuickstartTests(unittest.TestCase):
         self.runtime = self.skill / ".runtime" / "venv"
         self.output = self.base / "new calendar"
 
-    def invoke(self, *args, inject_python_env=False):
+    def invoke(self, *args, inject_python_env=False, ascii_io=False):
         self.assertTrue(self.script.is_file(), "portable quickstart entry point is missing")
         env = os.environ.copy()
         env.pop("PYTHONHOME", None)
         env.pop("PYTHONPATH", None)
         env.update(PIP_NO_INDEX="1", PIP_FIND_LINKS=str(self.wheels),
-                   PIP_CONFIG_FILE=os.devnull, PYTHONDONTWRITEBYTECODE="1")
+                   PIP_CONFIG_FILE=os.devnull, PIP_NO_CACHE_DIR="1", PYTHONDONTWRITEBYTECODE="1")
+        if ascii_io:
+            env.update(PYTHONUTF8="0", PYTHONIOENCODING="ascii")
         if inject_python_env:
             env["PIP_TARGET"] = str(self.base / "escaped-global")
             code = ('import os,runpy,sys; '
@@ -105,7 +149,7 @@ class QuickstartTests(unittest.TestCase):
             command = [sys.executable, "-c", code, str(self.script), *args]
         else:
             command = [sys.executable, str(self.script), *args]
-        return subprocess.run(command, env=env, text=True, capture_output=True, timeout=90)
+        return subprocess.run(command, env=env, text=True, encoding="utf-8", capture_output=True, timeout=90)
 
     def generate(self, **kwargs):
         return self.invoke("--date", "2027-07-01", "--types", "sudoku:9", "--output", str(self.output), **kwargs)
@@ -113,6 +157,182 @@ class QuickstartTests(unittest.TestCase):
     def setup_runtime(self):
         result = self.invoke("--setup-only")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def invoke_with_network_failure(self, *args, environment=None):
+        """Only the network pip call is replaced; helper, venv and offline pip are real."""
+        spec = importlib.util.spec_from_file_location("quickstart_fallback_test", self.script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        real_run = module.run_command
+        calls = []
+        online_timeouts, offline_timeouts = [], []
+
+        def guarded_run(command, **kwargs):
+            command = [str(part) for part in command]
+            calls.append(command)
+            if "pip" in command and "install" in command and "--no-index" not in command:
+                online_timeouts.append(kwargs.get("timeout"))
+                # This branch never starts a subprocess, even if a regression
+                # accidentally removes the intended offline environment flags.
+                raise module.QuickstartError("simulated bounded PyPI connection failure")
+            if "pip" in command and "install" in command:
+                offline_timeouts.append(kwargs.get("timeout"))
+            return real_run(command, **kwargs)
+
+        env = {key: value for key, value in os.environ.items()
+               if not key.startswith("PIP_") and key not in ("PYTHONHOME", "PYTHONPATH")}
+        env.update(PYTHONDONTWRITEBYTECODE="1", PIP_NO_CACHE_DIR="1", FIXTURE_WHEELHOUSE=str(self.wheels))
+        env.update(environment or {})
+        output = io.StringIO()
+        with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as errors, patch.dict(os.environ, env, clear=True), \
+                patch.object(module, "run_command", side_effect=guarded_run), \
+                contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            try:
+                code = module.main(list(args))
+            except SystemExit as exc:
+                code = exc.code
+            errors.seek(0)
+            result = subprocess.CompletedProcess(args, code, output.getvalue(), errors.read())
+            result.online_timeouts = online_timeouts
+            result.offline_timeouts = offline_timeouts
+        return result, calls
+
+    def test_online_budget_caps_at_90_seconds_without_shortening_offline_install(self):
+        for limit, expected in ((600, 90), (20, 20)):
+            with self.subTest(install_timeout=limit):
+                runtime = self.base / f"budget-runtime-{limit}"
+                result, calls = self.invoke_with_network_failure(
+                    "--setup-only", "--runtime-dir", str(runtime), "--install-timeout", str(limit))
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(result.online_timeouts, [expected])
+                self.assertEqual(result.offline_timeouts, [limit])
+
+    def test_default_pypi_failure_downloads_then_installs_offline(self):
+        result, calls = self.invoke_with_network_failure("--setup-only", "--download-timeout", "12")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        report = json.loads(result.stdout)
+        self.assertTrue(report["ready"])
+        self.assertEqual(report["distributions"]["calendar-test-dep"]["version"], "1.2.3")
+        installs = [call for call in calls if "pip" in call and "install" in call]
+        self.assertEqual(len(installs), 2)
+        self.assertIn("--retries", installs[0])
+        self.assertEqual(installs[0][installs[0].index("--retries") + 1], "2")
+        self.assertEqual(installs[0][installs[0].index("--timeout") + 1], "15")
+        self.assertIn("--no-index", installs[1])
+        cache = self.runtime.parent / "downloads"
+        self.assertEqual(Path(installs[1][installs[1].index("--find-links") + 1]).resolve(), cache.resolve())
+        invocation = json.loads((cache / "helper-call.json").read_text())
+        self.assertEqual(invocation["timeout"], 12)
+        self.assertEqual(Path(invocation["requirements"]).resolve(), (self.skill / "requirements.txt").resolve())
+        self.assertEqual(Path(invocation["python"]).parent.parent.resolve(), self.runtime.resolve())
+        self.assertEqual(self.invoke("--doctor").returncode, 0)
+
+    def test_fallback_never_installs_unverified_higher_build_in_persistent_cache(self):
+        cache = self.runtime.parent / "downloads"
+        cache.mkdir(parents=True)
+        make_wheel(cache, "1.2.3", build="99", value="UNVERIFIED")
+        unknown = cache / "calendar_test_dep-1.2.3-99-py3-none-any.whl"
+        before = (unknown.stat().st_mtime_ns, unknown.read_bytes())
+        result, calls = self.invoke_with_network_failure("--setup-only")
+        if result.returncode:
+            self.assertIn("hash", result.stderr.lower())
+            self.assertFalse(json.loads((self.runtime / ".puzzle-calendar-runtime.json").read_text())["ready"])
+        else:
+            # Some pip versions may discard the unapproved candidate earlier.
+            # Success is valid only when the approved wheel's bytes were used.
+            installed = next(self.runtime.rglob("calendar_test_dep/__init__.py"))
+            self.assertEqual(installed.read_text(encoding="utf-8"), 'VALUE = "1.2.3"\n')
+        self.assertEqual((unknown.stat().st_mtime_ns, unknown.read_bytes()), before)
+
+    def test_fallback_manifest_must_match_requirements_and_verified_cache_bytes(self):
+        for fault in ("missing", "version", "hash", "outside"):
+            with self.subTest(manifest_fault=fault):
+                runtime = self.base / f"manifest-runtime-{fault}"
+                result, calls = self.invoke_with_network_failure(
+                    "--setup-only", "--runtime-dir", str(runtime),
+                    environment={"FIXTURE_MANIFEST_FAULT": fault})
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertFalse(any("pip" in call and "--no-index" in call for call in calls))
+                self.assertFalse(json.loads((runtime / ".puzzle-calendar-runtime.json").read_text())["ready"])
+
+    def test_source_overrides_disable_automatic_download_fallback(self):
+        overrides = ({"PIP_NO_INDEX": "1"}, {"PIP_NO_INDEX": "0"},
+                     {"PIP_FIND_LINKS": str(self.wheels)},
+                     {"PIP_INDEX_URL": "https://example.invalid/simple"},
+                     {"PIP_EXTRA_INDEX_URL": "https://example.invalid/simple"})
+        for index, override in enumerate(overrides):
+            with self.subTest(override=override):
+                runtime = self.base / f"override-runtime-{index}"
+                result, calls = self.invoke_with_network_failure("--setup-only", "--runtime-dir", str(runtime),
+                                                                  environment=override)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(any(Path(part).name == "download_wheels.py" for call in calls for part in call))
+                self.assertIn("--wheelhouse", result.stderr)
+                self.assertIn("Python", result.stderr)
+                self.assertFalse(json.loads((runtime / ".puzzle-calendar-runtime.json").read_text())["ready"])
+
+    def test_explicit_wheelhouse_with_spaces_overrides_index_environment(self):
+        wheelhouse = self.base / "offline wheels"
+        shutil.copytree(self.wheels, wheelhouse)
+        before = snapshot(wheelhouse)
+        result, calls = self.invoke_with_network_failure(
+            "--setup-only", "--wheelhouse", str(wheelhouse),
+            environment={"PIP_NO_INDEX": "0", "PIP_INDEX_URL": "https://example.invalid/simple",
+                         "PIP_EXTRA_INDEX_URL": "https://extra.invalid/simple", "PIP_FIND_LINKS": "https://other.invalid"})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(json.loads(result.stdout)["ready"])
+        installs = [call for call in calls if "pip" in call and "install" in call]
+        self.assertEqual(len(installs), 1)
+        self.assertIn("--no-index", installs[0])
+        self.assertFalse(any(Path(part).name == "download_wheels.py" for call in calls for part in call))
+        self.assertEqual(snapshot(wheelhouse), before)
+
+    def test_missing_wheelhouse_is_rejected_before_runtime_creation(self):
+        result = self.invoke("--setup-only", "--wheelhouse", str(self.base / "missing wheels"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.runtime.parent.exists())
+        self.assertIn("wheelhouse", result.stderr)
+
+    def test_incomplete_wheelhouse_does_not_trigger_network_fallback(self):
+        (self.wheels / "calendar_test_dep-1.2.3-py3-none-any.whl").unlink()
+        result, calls = self.invoke_with_network_failure("--setup-only", "--wheelhouse", str(self.wheels))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--wheelhouse", result.stderr)
+        self.assertFalse(any(Path(part).name == "download_wheels.py" for call in calls for part in call))
+        self.assertFalse(json.loads((self.runtime / ".puzzle-calendar-runtime.json").read_text())["ready"])
+
+    def test_failed_fallback_preserves_not_ready_and_gives_offline_recovery(self):
+        result, calls = self.invoke_with_network_failure("--setup-only", environment={"FIXTURE_HELPER_FAIL": "1"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--wheelhouse", result.stderr)
+        self.assertIn("Python", result.stderr)
+        self.assertFalse(json.loads((self.runtime / ".puzzle-calendar-runtime.json").read_text())["ready"])
+        self.assertNotEqual(self.invoke("--doctor").returncode, 0)
+        self.assertTrue(any(Path(part).name == "download_wheels.py" for call in calls for part in call))
+
+    def test_download_timeout_does_not_report_ready(self):
+        result, calls = self.invoke_with_network_failure("--setup-only", "--download-timeout", "0.05",
+                                                         environment={"FIXTURE_HELPER_SLEEP": "2"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("timed out", result.stderr)
+        self.assertIn("--wheelhouse", result.stderr)
+        self.assertFalse(json.loads((self.runtime / ".puzzle-calendar-runtime.json").read_text())["ready"])
+
+    def test_doctor_never_uses_download_fallback(self):
+        self.setup_runtime()
+        before = snapshot(self.runtime)
+        result, calls = self.invoke_with_network_failure("--doctor")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(any("pip" in call or any(Path(part).name == "download_wheels.py" for part in call)
+                             for call in calls))
+        self.assertEqual(snapshot(self.runtime), before)
+
+    def test_non_utf8_launch_preserves_chinese_paths_in_output(self):
+        runtime = self.base / "中文运行环境"
+        result = self.invoke("--setup-only", "--runtime-dir", str(runtime), ascii_io=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stdout)["runtime_dir"], str(runtime))
+        self.assertEqual(self.invoke("--doctor", "--runtime-dir", str(runtime), ascii_io=True).returncode, 0)
 
     def test_help_needs_no_environment_or_dependencies(self):
         (self.skill / "requirements.txt").unlink()

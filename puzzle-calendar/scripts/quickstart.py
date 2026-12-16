@@ -10,9 +10,12 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
+import shlex
 import subprocess
 import sys
+import tempfile
 
 
 MARKER = ".puzzle-calendar-runtime.json"
@@ -30,6 +33,7 @@ def child_environment() -> dict[str, str]:
                  "PIP_USER", "PIP_PYTHON"):
         environment.pop(name, None)
     environment.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1",
+                       PYTHONUTF8="1", PYTHONIOENCODING="utf-8",
                        PIP_CONFIG_FILE=os.devnull, PIP_REQUIRE_VIRTUALENV="1",
                        PIP_DISABLE_PIP_VERSION_CHECK="1")
     return environment
@@ -38,9 +42,9 @@ def child_environment() -> dict[str, str]:
 def run_command(command, *, env, timeout=None, capture=False, stream_stderr=False):
     try:
         result = subprocess.run(
-            [str(part) for part in command], env=env, text=True,
+            [str(part) for part in command], env=env, text=True, encoding="utf-8",
             stdout=subprocess.PIPE if capture else (sys.stderr if stream_stderr else None),
-            stderr=subprocess.PIPE if capture else None, timeout=timeout,
+            stderr=subprocess.PIPE if capture else (sys.stderr if stream_stderr else None), timeout=timeout,
         )
     except subprocess.TimeoutExpired as exc:
         raise QuickstartError(f"Command timed out after {timeout:g}s: {command[0]}") from exc
@@ -212,7 +216,7 @@ def inspect_runtime(runtime: Path, requirements: dict, environment: dict) -> dic
     executable = runtime_python(runtime)
     if not executable.is_file():
         raise QuickstartError("Runtime interpreter is missing; run --setup-only")
-    result = run_command([executable, "-I", "-B", "-c", PROBE,
+    result = run_command([executable, "-I", "-X", "utf8", "-B", "-c", PROBE,
                           json.dumps(requirements), runtime],
                          env=environment, timeout=120, capture=True)
     try:
@@ -237,13 +241,134 @@ def doctor(runtime: Path, skill: Path, requirements: dict, requirements_hash: st
                 requirements_sha256=requirements_hash, source_sha256=source_hash)
 
 
+def official_fallback_allowed(environment: dict) -> bool:
+    if any(key in environment for key in ("PIP_NO_INDEX", "PIP_FIND_LINKS", "PIP_EXTRA_INDEX_URL")):
+        return False
+    index = environment.get("PIP_INDEX_URL", "").strip().rstrip("/")
+    return index in ("", "https://pypi.org/simple")
+
+
+def offline_environment(environment: dict) -> dict:
+    result = environment.copy()
+    for key in ("PIP_INDEX_URL", "PIP_EXTRA_INDEX_URL", "PIP_FIND_LINKS", "PIP_NO_INDEX", "PIP_TRUSTED_HOST"):
+        result.pop(key, None)
+    return result
+
+
+def verified_download_requirements(text: str, skill: Path, downloads: Path) -> str:
+    """Bind pip's selection to the helper's verified bytes, not the whole cache."""
+    expected, requirements_hash = requirements_at(skill)
+    try:
+        report = json.loads(text)
+        if not isinstance(report, dict) or report.get("schema") != 1 or report.get("source") != "official-pypi":
+            raise QuickstartError("Invalid official download manifest")
+        if report.get("requirements_sha256") != requirements_hash:
+            raise QuickstartError("Download manifest requirements hash does not match this Skill")
+        for field, wanted in (("requirements", skill / "requirements.txt"), ("dest", downloads)):
+            value = report.get(field)
+            if not isinstance(value, str) or not Path(value).is_absolute() or Path(value).resolve() != wanted.resolve():
+                raise QuickstartError(f"Download manifest {field} path does not match this request")
+        wheels = report.get("wheels")
+        if not isinstance(wheels, list) or len(wheels) != len(expected):
+            raise QuickstartError("Download manifest must contain exactly every pinned dependency")
+        verified = {}
+        for wheel in wheels:
+            if not isinstance(wheel, dict) or not isinstance(wheel.get("name"), str):
+                raise QuickstartError("Invalid wheel entry in download manifest")
+            name = canonical_name(wheel["name"])
+            if name in verified or name not in expected or wheel.get("version") != expected[name]:
+                raise QuickstartError("Download manifest names/versions do not match pinned requirements")
+            sha = wheel.get("sha256")
+            if not isinstance(sha, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", sha):
+                raise QuickstartError(f"Invalid wheel SHA256 in download manifest: {name}")
+            value = wheel.get("path")
+            if not isinstance(value, str):
+                raise QuickstartError(f"Missing verified wheel path: {name}")
+            path = Path(value)
+            if (not path.is_absolute() or path.is_symlink() or not path.is_file()
+                    or path.suffix != ".whl" or path.parent.resolve() != downloads.resolve()):
+                raise QuickstartError(f"Verified wheel must be a regular file inside the download cache: {name}")
+            with path.open("rb") as stream:
+                actual = hashlib.file_digest(stream, "sha256").hexdigest()
+            if actual != sha.lower():
+                raise QuickstartError(f"Verified wheel hash changed after download: {name}")
+            verified[name] = actual
+        if set(verified) != set(expected):
+            raise QuickstartError("Download manifest is missing pinned dependencies")
+        return "".join(f"{name}=={expected[name]} --hash=sha256:{verified[name]}\n" for name in sorted(expected))
+    except (OSError, ValueError, TypeError) as exc:
+        raise QuickstartError(f"Cannot validate official download manifest: {exc}") from exc
+
+
+def install_dependencies(runtime: Path, skill: Path, environment: dict, timeout: float,
+                         wheelhouse: Path | None, download_timeout: float) -> None:
+    base_command = [runtime_python(runtime), "-I", "-X", "utf8", "-B", "-m", "pip", "--require-virtualenv",
+                    "install", "--no-input", "--no-user", "--disable-pip-version-check",
+                    "--force-reinstall", "--only-binary=:all:", "--retries", "2", "--timeout", "15",
+                    "-r", skill / "requirements.txt"]
+
+    def install_offline(directory: Path, locked_requirements: Path | None = None) -> None:
+        print(f"[setup] Installing compatible wheels offline from: {directory}", file=sys.stderr, flush=True)
+        command = [*base_command, "--no-index", "--find-links", directory]
+        if locked_requirements is not None:
+            command[command.index("-r") + 1] = locked_requirements
+            command.append("--require-hashes")
+        run_command(command,
+                    env=offline_environment(environment), timeout=timeout, stream_stderr=True)
+
+    if wheelhouse is not None:
+        install_offline(wheelhouse)
+        return
+    print("[setup] Installing pinned wheels inside the isolated environment…", file=sys.stderr, flush=True)
+    try:
+        run_command(base_command, env=environment, timeout=min(timeout, 90), stream_stderr=True)
+        return
+    except QuickstartError as first_error:
+        if not official_fallback_allowed(environment):
+            raise QuickstartError(f"{first_error}\nAutomatic PyPI fallback is disabled because an index "
+                                  "or local-source override is configured.") from first_error
+        print("[setup] Pip failed; downloading verified compatible wheels from official PyPI…",
+              file=sys.stderr, flush=True)
+        helper = skill / "scripts" / "download_wheels.py"
+        if not helper.is_file():
+            raise QuickstartError(f"{first_error}\nMissing download helper: {helper}") from first_error
+        downloads = runtime.parent / "downloads"
+        validate_runtime_location(downloads, skill)
+        if downloads.is_symlink() or downloads.resolve() == runtime.resolve():
+            raise QuickstartError("Download cache must be a separate directory, not a symlink or the venv itself")
+        try:
+            downloaded = run_command([runtime_python(runtime), "-I", "-X", "utf8", "-B", helper,
+                                      "--requirements", skill / "requirements.txt", "--dest", downloads,
+                                      "--timeout", str(download_timeout)],
+                                     env=environment, timeout=download_timeout, capture=True)
+            locked = verified_download_requirements(downloaded.stdout, skill, downloads)
+            with tempfile.TemporaryDirectory(prefix=".verified-install-", dir=downloads) as temporary:
+                requirements_file = Path(temporary) / "requirements.txt"
+                requirements_file.write_text(locked, encoding="utf-8")
+                install_offline(downloads, requirements_file)
+        except QuickstartError as fallback_error:
+            raise QuickstartError(f"{first_error}\nOfficial wheel fallback failed: {fallback_error}") from fallback_error
+
+
+def offline_recovery(skill: Path, runtime: Path) -> str:
+    command = [sys.executable, str(skill / "scripts" / "quickstart.py"), "--setup-only",
+               "--runtime-dir", str(runtime), "--wheelhouse", "<wheel directory>"]
+    rendered = subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)
+    return ("Offline recovery: provide wheels for every pinned dependency, compatible with "
+            f"Python {sys.version_info.major}.{sys.version_info.minor}, {platform.system()} "
+            f"{platform.machine()} ({64 if sys.maxsize > 2**32 else 32}-bit). "
+            "A wheel built for another Python version, OS or architecture may not work.\n"
+            f"Run: {rendered}")
+
+
 def prepare(runtime: Path, skill: Path, requirements: dict, requirements_hash: str,
-            source_hash: str, environment: dict, timeout: float) -> dict:
+            source_hash: str, environment: dict, timeout: float,
+            wheelhouse: Path | None = None, download_timeout: float = 180) -> dict:
     existed = runtime.exists() or runtime.is_symlink()
     if existed:
         marker = read_owned_marker(runtime, skill)
         if runtime_python(runtime).is_file():
-            run_command([runtime_python(runtime), "-I", "-B", "-c", ISOLATION_PROBE, "{}", runtime],
+            run_command([runtime_python(runtime), "-I", "-X", "utf8", "-B", "-c", ISOLATION_PROBE, "{}", runtime],
                         env=environment, timeout=30, capture=True)
         try:
             return doctor(runtime, skill, requirements, requirements_hash, source_hash, environment)
@@ -254,17 +379,16 @@ def prepare(runtime: Path, skill: Path, requirements: dict, requirements_hash: s
         marker = {"owner": OWNER, "schema": SCHEMA, "skill_dir": str(skill)}
     marker.update(ready=False, requirements_sha256=requirements_hash, source_sha256=source_hash)
     write_marker(runtime, marker)
-    if not runtime_python(runtime).is_file():
-        print(f"[setup] Creating isolated Python environment: {runtime}", file=sys.stderr, flush=True)
-        run_command([sys.executable, "-I", "-B", "-m", "venv", runtime],
-                    env=environment, timeout=timeout, stream_stderr=True)
-    print("[setup] Installing pinned dependencies inside the isolated environment…", file=sys.stderr, flush=True)
-    run_command([runtime_python(runtime), "-I", "-B", "-m", "pip", "--require-virtualenv",
-                 "install", "--no-input", "--no-user", "--disable-pip-version-check",
-                 "--force-reinstall", "-r", skill / "requirements.txt"],
-                env=environment, timeout=timeout, stream_stderr=True)
-    print("[setup] Verifying installed versions and file hashes…", file=sys.stderr, flush=True)
-    report = inspect_runtime(runtime, requirements, environment)
+    try:
+        if not runtime_python(runtime).is_file():
+            print(f"[setup] Creating isolated Python environment: {runtime}", file=sys.stderr, flush=True)
+            run_command([sys.executable, "-I", "-X", "utf8", "-B", "-m", "venv", runtime],
+                        env=environment, timeout=timeout, stream_stderr=True)
+        install_dependencies(runtime, skill, environment, timeout, wheelhouse, download_timeout)
+        print("[setup] Verifying installed versions and file hashes…", file=sys.stderr, flush=True)
+        report = inspect_runtime(runtime, requirements, environment)
+    except (QuickstartError, OSError) as exc:
+        raise QuickstartError(f"{exc}\n{offline_recovery(skill, runtime)}") from exc
     marker.update(report, ready=True)
     write_marker(runtime, marker)
     return dict(report, ready=True, runtime_dir=str(runtime),
@@ -279,6 +403,10 @@ def positive_timeout(value: str) -> float:
 
 
 def main(argv=None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8", errors="backslashreplace")
     parser = argparse.ArgumentParser(
         description="Prepare an isolated Puzzle Calendar runtime, then generate a calendar.",
         epilog="Other arguments are passed to run_calendar.py, e.g. --date 2027-07-01 "
@@ -286,11 +414,14 @@ def main(argv=None) -> int:
         allow_abbrev=False,
     )
     parser.add_argument("--runtime-dir", type=Path, help="venv directory (default: SKILL_DIR/.runtime/venv)")
+    parser.add_argument("--wheelhouse", type=Path, help="install offline from an existing directory of compatible wheels")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--doctor", action="store_true", help="read-only runtime verification; never installs or repairs")
     mode.add_argument("--setup-only", action="store_true", help="prepare and verify the isolated runtime without generating")
     parser.add_argument("--install-timeout", type=positive_timeout, default=600,
-                        help="maximum seconds for each setup command (default: 600)")
+                        help="maximum seconds per setup command; first online pip attempt is capped at 90 (default: 600)")
+    parser.add_argument("--download-timeout", type=positive_timeout, default=180,
+                        help="total seconds allowed for the official wheel download fallback (default: 180)")
     args, forwarded = parser.parse_known_args(argv)
     if (args.doctor or args.setup_only) and forwarded:
         parser.error("--doctor / --setup-only cannot be combined with generation arguments")
@@ -303,11 +434,14 @@ def main(argv=None) -> int:
         if sys.version_info < (3, 11):
             raise QuickstartError("Python 3.11 or newer is required")
         validate_runtime_location(runtime, skill)
+        wheelhouse = args.wheelhouse.expanduser().absolute() if args.wheelhouse is not None else None
+        if wheelhouse is not None and not wheelhouse.is_dir():
+            raise QuickstartError(f"--wheelhouse must name an existing directory: {wheelhouse}")
         runner = skill / "scripts" / "run_calendar.py"
         if not (args.doctor or args.setup_only):
             if not runner.is_file():
                 raise QuickstartError(f"Missing local runner: {runner}")
-            run_command([sys.executable, "-B", runner, "--validate-only", *forwarded],
+            run_command([sys.executable, "-X", "utf8", "-B", runner, "--validate-only", *forwarded],
                         env=environment, capture=True)
         requirements, requirements_hash = requirements_at(skill)
         source_hash = source_fingerprint(skill)
@@ -315,12 +449,12 @@ def main(argv=None) -> int:
             report = doctor(runtime, skill, requirements, requirements_hash, source_hash, environment)
         else:
             report = prepare(runtime, skill, requirements, requirements_hash, source_hash,
-                             environment, args.install_timeout)
+                             environment, args.install_timeout, wheelhouse, args.download_timeout)
         if args.doctor or args.setup_only:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
             print("[ready] Runtime verified; generating the calendar…", file=sys.stderr, flush=True)
-            run_command([runtime_python(runtime), "-B", runner, *forwarded], env=environment)
+            run_command([runtime_python(runtime), "-X", "utf8", "-B", runner, *forwarded], env=environment)
         return 0
     except (QuickstartError, OSError, UnicodeError) as exc:
         if args.doctor:

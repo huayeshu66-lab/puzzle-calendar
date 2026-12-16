@@ -17,7 +17,9 @@
 
 ## 普通项目执行入口
 
-v2.4.0 的 `scripts/quickstart.py` 供具有本地文件与命令执行能力的助手使用，也可直接在终端运行。下载完整仓库即可开始，无需全局安装 Skill；客户端能力与原生导入方式见 [agent-platforms.md](agent-platforms.md)。本项目输出可打印 PDF，不安装桌面应用。
+具象主题的首次样页先按[首稿检查](design-review.md#主题日历的第一稿)确定题盘和画面的关系。下方命令可生成准确的题目和基础排版。主题重绘、整页构图和视觉检查由助手继续完成，命令行没有通用的主题生成开关。
+
+v2.4.2 的 `scripts/quickstart.py` 供具有本地文件与命令执行能力的助手使用，也可直接在终端运行。下载完整仓库即可开始，无需全局安装 Skill；客户端能力与原生导入方式见 [agent-platforms.md](agent-platforms.md)。本项目输出可打印 PDF，不安装桌面应用。
 
 在仓库根目录运行（Windows 将 `python3` 换成指向 Python 3.11+ 的 `python`）：
 
@@ -61,6 +63,22 @@ OUTPUT/
 ```
 
 `production-private/` 含答案与制作信息，分享题页时不必附上。预算耗尽或无合格题目时，保存 `status.json` 与制作记录，返回未完成；排版失败也保留已生成的题目与答案记录，并标记 `render_failed`。这些情况不交付可打印成品，不能把进度记录当成成功输出。环境就绪和命令成功不等于用户风格认可、实物试印或真人难度校准。此快捷入口也不替代下方长期任务流程，不能仅凭输出目录名称宣称符合2.0任务合同。
+
+## 下载备用与离线安装
+
+正常安装先使用pip下载，首次在线尝试最多90秒（若 `--install-timeout` 更短则沿用更短预算）。普通下载失败时，若没有指定离线来源或自定义包源，入口会从PyPI官方元数据选择匹配当前Python、操作系统和架构的wheel文件，分段下载并核对大小、SHA256与ZIP完整性，再用哈希锁定清单从本地文件安装；缓存里其他同名同版本的文件不能绕过校验。失败文件不会当成完整缓存使用，也不会关闭证书检查或自动换到第三方镜像。
+
+`--download-timeout` 控制备用下载的总预算秒数（默认180）。下载缓存位于所选运行环境的同级 `downloads/` 目录。使用自定义包源、`PIP_NO_INDEX`、`PIP_FIND_LINKS` 等配置时，保留所选来源，不自动改为公开PyPI。
+
+已有本地依赖包时，可显式离线准备环境：
+
+```bash
+python3 puzzle-calendar/scripts/quickstart.py --setup-only --wheelhouse "/path/to/wheels"
+```
+
+也可在正常出样命令后追加同一 `--wheelhouse` 参数。Windows把 `python3` 换成 `python`，路径可含空格。文件夹中应有requirements.txt要求的全部wheel；原生二进制包必须匹配目标系统、架构和Python版本。Mac上的Pillow wheel不能直接用于Windows。
+
+没有可用网络、缺少合适wheel或文件校验失败时，入口会明确报错，环境保留未就绪状态；不会把失败记为成功。`--doctor` 仍是只读检查，不下载、不修复、不创建环境。
 
 ## 统一任务入口
 
@@ -147,7 +165,9 @@ inline规则当前需要classic或新增合格版式。提示不是完整规则�
 
 ### 页面显示配置
 
-`appearance.json`控制layout、style_id、accent_color、serif_font_path、book_title、show_information_titles、show_rule_hint、show_puzzle_id、show_page_number和footer。未明确设置强调色时取所选style默认色；显式值需#RRGGBB。布尔值需实际bool，未知字段或不兼容组合报错。
+`appearance.json`控制layout、style_id、accent_color、serif_font_path、book_title、show_information_titles、show_rule_hint、show_puzzle_title、show_puzzle_id、show_page_number和footer。未明确设置强调色时取所选style默认色；显式值需#RRGGBB。布尔值需实际bool，未知字段或不兼容组合报错。
+
+题页与答案页默认显示题型名称，兼容 `--show-puzzle-title`。仅在用户明确要求隐藏时，快速生成加 `--hide-puzzle-title`，自定义排版设 `"show_puzzle_title": false`。隐藏后答案页仍保留“答案”，独立玩法册仍保留名称。
 
 当前renderer默认隐藏总标题、信息标题、提示、内部ID、页码，footer留空；这些是当前显示默认，不限制用户做封面、导航或品牌设计。book_title只写PDF元数据。隐藏ID不删除内部题位映射，答案默认按日期查找。
 
